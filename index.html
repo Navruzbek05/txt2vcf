@@ -71,17 +71,29 @@
   /* ---------- HEADER ---------- */
   header{ margin-bottom: 40px; }
   .kicker{
-    display:flex; align-items:center; gap:10px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
     font-size:11px; letter-spacing:.18em; text-transform:uppercase;
     color: var(--text-dim); margin-bottom:14px;
   }
+  .kicker-text{ display:flex; align-items:center; gap:10px; }
   .kicker .dot{
     width:7px; height:7px; border-radius:50%;
     background: var(--amber);
     box-shadow: 0 0 8px var(--amber);
     animation: pulse 2s ease-in-out infinite;
+    flex-shrink:0;
   }
   @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  .lang-switch{
+    font-family:inherit; cursor:pointer;
+    background: transparent; color: var(--text-dim);
+    border:1px solid var(--line); border-radius:20px;
+    font-size:10.5px; font-weight:700; letter-spacing:.1em;
+    padding: 5px 12px; flex-shrink:0;
+    transition: all .15s ease;
+  }
+  .lang-switch:hover{ color: var(--amber); border-color: var(--amber-dim); }
 
   h1{
     font-size: clamp(28px, 5vw, 42px);
@@ -345,51 +357,54 @@
 <div class="wrap">
 
   <header>
-    <div class="kicker"><span class="dot"></span> LOCAL &middot; NO SERVER &middot; ДАННЫЕ НЕ ПОКИДАЮТ БРАУЗЕР</div>
-    <h1>Текст <span>&rarr;</span> контакты <span>&rarr;</span> .vcf</h1>
-    <p class="subtitle">Вставь список — построчно ФИО, телефон, email в любом порядке. Инструмент сам распознает поля, даст проверить и соберёт файл для импорта в Контакты на iPhone и Android.</p>
+    <div class="kicker">
+      <span class="kicker-text"><span class="dot"></span><span data-i18n="kicker">LOCAL · NO SERVER · ДАННЫЕ НЕ ПОКИДАЮТ БРАУЗЕР</span></span>
+      <button class="lang-switch" id="langSwitch" type="button">EN</button>
+    </div>
+    <h1 data-i18n-html="title">Текст <span>&rarr;</span> контакты <span>&rarr;</span> .vcf</h1>
+    <p class="subtitle" data-i18n="subtitle">Вставь список — построчно ФИО, телефон, email в любом порядке. Инструмент сам распознает поля, даст проверить и соберёт файл для импорта в Контакты на iPhone и Android.</p>
   </header>
 
   <div class="rail" id="rail">
-    <div class="rail-item active" data-step="1"><span class="rail-num">01</span> Вставить</div>
+    <div class="rail-item active" data-step="1"><span class="rail-num">01</span> <span data-i18n="step1">Вставить</span></div>
     <div class="rail-sep"></div>
-    <div class="rail-item" data-step="2"><span class="rail-num">02</span> Проверить</div>
+    <div class="rail-item" data-step="2"><span class="rail-num">02</span> <span data-i18n="step2">Проверить</span></div>
     <div class="rail-sep"></div>
-    <div class="rail-item" data-step="3"><span class="rail-num">03</span> Импорт</div>
+    <div class="rail-item" data-step="3"><span class="rail-num">03</span> <span data-i18n="step3">Импорт</span></div>
   </div>
 
   <!-- STAGE 1 -->
-  <section class="panel show" id="panel1" data-tag="01 / ввод данных">
-    <h2>Вставьте данные</h2>
-    <p class="hint">Каждая строка — один контакт. Порядок полей не важен: <b>ФИО</b>, <b>телефон</b> и <b>email</b> распознаются автоматически. Разделяйте запятой, точкой с запятой или просто пробелом.</p>
+  <section class="panel show" id="panel1" data-tag="01 / ввод данных" data-i18n-tag="tag1">
+    <h2 data-i18n="panel1Title">Вставьте данные</h2>
+    <p class="hint" data-i18n-html="panel1Hint">Каждая строка — один контакт. Порядок полей не важен: <b>ФИО</b>, <b>телефон</b> и <b>email</b> распознаются автоматически. Разделяйте запятой, точкой с запятой или просто пробелом.</p>
 
-    <textarea id="rawInput" spellcheck="false" placeholder="Иванов Иван Иванович, +998901234567&#10;Петрова Анна, 950599666, anna@mail.com&#10;+998990622482 Сидоров Пётр"></textarea>
+    <textarea id="rawInput" spellcheck="false" data-i18n-placeholder="textareaPlaceholder" placeholder="Иванов Иван Иванович, +998901234567&#10;Петрова Анна, 950599666, anna@mail.com&#10;+998990622482 Сидоров Пётр"></textarea>
 
     <div class="row-between">
       <div class="norm-options">
         <label class="toggle">
           <input type="checkbox" id="normalizeToggle" checked>
           <span class="toggle-box"></span>
-          добавлять код страны
+          <span data-i18n="addCountryCode">добавлять код страны</span>
         </label>
         <label class="num-field">
-          код: <input type="text" id="countryCode" placeholder="998" maxlength="4" inputmode="numeric">
+          <span data-i18n="codeLabel">код:</span> <input type="text" id="countryCode" placeholder="998" maxlength="4" inputmode="numeric">
         </label>
         <label class="num-field">
-          длина номера: <input type="number" id="nationalLength" value="9" min="4" max="14">
+          <span data-i18n="lengthLabel">длина номера:</span> <input type="number" id="nationalLength" value="9" min="4" max="14">
         </label>
       </div>
-      <button class="btn-primary" id="parseBtn">Распознать <span class="arrow">&rarr;</span></button>
+      <button class="btn-primary" id="parseBtn"><span data-i18n="parseBtn">Распознать</span> <span class="arrow">&rarr;</span></button>
     </div>
   </section>
 
   <!-- STAGE 2 -->
-  <section class="panel" id="panel2" data-tag="02 / проверка">
-    <h2>Проверьте результат</h2>
-    <p class="hint">Поля редактируются прямо в таблице — кликните и правьте. Лишние строки можно убрать крестиком.</p>
+  <section class="panel" id="panel2" data-tag="02 / проверка" data-i18n-tag="tag2">
+    <h2 data-i18n="panel2Title">Проверьте результат</h2>
+    <p class="hint" data-i18n="panel2Hint">Поля редактируются прямо в таблице — кликните и правьте. Лишние строки можно убрать крестиком.</p>
 
     <div class="count-line">
-      Распознано: <span class="n" id="countN">0</span> контактов
+      <span data-i18n="recognized">Распознано:</span> <span class="n" id="countN">0</span> <span data-i18n="contactsWord">контактов</span>
     </div>
 
     <div class="table-scroll">
@@ -399,54 +414,54 @@
       </table>
     </div>
 
-    <div class="legend-warn" id="legendWarn">⚠ отмеченные номера имеют нестандартную длину — проверьте вручную</div>
+    <div class="legend-warn" id="legendWarn" data-i18n="legendWarn">⚠ отмеченные номера имеют нестандартную длину — проверьте вручную</div>
 
     <div class="row-between">
-      <button class="btn-ghost" id="backBtn1">&larr; Назад</button>
-      <button class="btn-primary" id="buildBtn">Создать .vcf файл <span class="arrow">&rarr;</span></button>
+      <button class="btn-ghost" id="backBtn1">&larr; <span data-i18n="back">Назад</span></button>
+      <button class="btn-primary" id="buildBtn"><span data-i18n="buildBtn">Создать .vcf файл</span> <span class="arrow">&rarr;</span></button>
     </div>
   </section>
 
   <!-- STAGE 3 -->
-  <section class="panel" id="panel3" data-tag="03 / импорт">
+  <section class="panel" id="panel3" data-tag="03 / импорт" data-i18n-tag="tag3">
     <div class="success">
       <div class="icon">&#9679;</div>
       <div>
-        <div><b>Файл создан.</b> Началось скачивание (или появилось окно «Сохранить как» — зависит от настроек браузера).</div>
+        <div data-i18n-html="successText"><b>Файл создан.</b> Началось скачивание (или появилось окно «Сохранить как» — зависит от настроек браузера).</div>
         <div class="fname" id="fileNameLine">контакты.vcf</div>
       </div>
     </div>
 
-    <h2 style="margin-bottom:16px;">Как импортировать</h2>
+    <h2 style="margin-bottom:16px;" data-i18n="importTitle">Как импортировать</h2>
 
     <div class="instructions">
       <div class="os-card">
         <h3>&#63743; iOS / iPhone</h3>
         <ol>
-          <li>Перешлите файл <b>.vcf</b> себе на iPhone — через AirDrop, Telegram «Избранное» или загрузите в <b>Файлы / iCloud Drive</b>.</li>
-          <li>Откройте файл на iPhone — появится экран предпросмотра контактов.</li>
-          <li>Нажмите <b>«Добавить все контакты»</b> внизу экрана.</li>
-          <li>Контакты сразу в приложении <b>Телефон → Контакты</b>.</li>
+          <li data-i18n-html="iosStep1">Перешлите файл <b>.vcf</b> себе на iPhone — через AirDrop, Telegram «Избранное» или загрузите в <b>Файлы / iCloud Drive</b>.</li>
+          <li data-i18n="iosStep2">Откройте файл на iPhone — появится экран предпросмотра контактов.</li>
+          <li data-i18n-html="iosStep3">Нажмите <b>«Добавить все контакты»</b> внизу экрана.</li>
+          <li data-i18n-html="iosStep4">Контакты сразу в приложении <b>Телефон → Контакты</b>.</li>
         </ol>
       </div>
       <div class="os-card">
         <h3>&#9737; Android</h3>
         <ol>
-          <li>Перекиньте файл на телефон — через кабель, облако или Telegram себе.</li>
-          <li>Откройте <b>Файлы</b> на телефоне, найдите .vcf и нажмите на него.</li>
-          <li>Выберите приложение <b>«Контакты»</b> для открытия файла.</li>
-          <li>Подтвердите импорт и выберите аккаунт для сохранения.</li>
+          <li data-i18n="androidStep1">Перекиньте файл на телефон — через кабель, облако или Telegram себе.</li>
+          <li data-i18n-html="androidStep2">Откройте <b>Файлы</b> на телефоне, найдите .vcf и нажмите на него.</li>
+          <li data-i18n-html="androidStep3">Выберите приложение <b>«Контакты»</b> для открытия файла.</li>
+          <li data-i18n="androidStep4">Подтвердите импорт и выберите аккаунт для сохранения.</li>
         </ol>
       </div>
     </div>
 
     <div class="foot-actions">
-      <button class="btn-ghost" id="backBtn2">&larr; К проверке</button>
-      <button class="btn-primary" id="resetBtn">Начать заново</button>
+      <button class="btn-ghost" id="backBtn2">&larr; <span data-i18n="backToCheck">К проверке</span></button>
+      <button class="btn-primary" id="resetBtn" data-i18n="startOver">Начать заново</button>
     </div>
   </section>
 
-  <footer>работает полностью локально в браузере · ничего не отправляется на сервер · <a href="https://github.com/Navruzbek05/txt2vcf" target="_blank" rel="noopener">исходный код на GitHub</a></footer>
+  <footer><span data-i18n="footerText">работает полностью локально в браузере · ничего не отправляется на сервер</span> · <a href="https://github.com/Navruzbek05/txt2vcf" target="_blank" rel="noopener" data-i18n="footerLink">исходный код на GitHub</a></footer>
 </div>
 
 <script src="parser.js"></script>
@@ -454,7 +469,100 @@
 (function(){
   const { parseLine, buildVCard, isUnusualLength, escapeHtml } = window.txt2vcf;
 
+  const I18N = {
+    ru: {
+      pageTitle: 'txt2vcf — контакты из текста',
+      kicker: 'LOCAL · NO SERVER · ДАННЫЕ НЕ ПОКИДАЮТ БРАУЗЕР',
+      title: 'Текст <span>&rarr;</span> контакты <span>&rarr;</span> .vcf',
+      subtitle: 'Вставь список — построчно ФИО, телефон, email в любом порядке. Инструмент сам распознает поля, даст проверить и соберёт файл для импорта в Контакты на iPhone и Android.',
+      step1: 'Вставить', step2: 'Проверить', step3: 'Импорт',
+      tag1: '01 / ввод данных', tag2: '02 / проверка', tag3: '03 / импорт',
+      panel1Title: 'Вставьте данные',
+      panel1Hint: 'Каждая строка — один контакт. Порядок полей не важен: <b>ФИО</b>, <b>телефон</b> и <b>email</b> распознаются автоматически. Разделяйте запятой, точкой с запятой или просто пробелом.',
+      textareaPlaceholder: 'Иванов Иван Иванович, +998901234567\nПетрова Анна, 950599666, anna@mail.com\n+998990622482 Сидоров Пётр',
+      addCountryCode: 'добавлять код страны',
+      codeLabel: 'код:', lengthLabel: 'длина номера:',
+      parseBtn: 'Распознать',
+      panel2Title: 'Проверьте результат',
+      panel2Hint: 'Поля редактируются прямо в таблице — кликните и правьте. Лишние строки можно убрать крестиком.',
+      recognized: 'Распознано:', contactsWord: 'контактов',
+      colName: 'ФИО', colPhone1: 'Телефон 1', colPhone2: 'Телефон 2', colEmail: 'Email',
+      removeRow: 'Убрать строку',
+      legendWarn: '⚠ отмеченные номера имеют нестандартную длину — проверьте вручную',
+      back: 'Назад', buildBtn: 'Создать .vcf файл',
+      successText: '<b>Файл создан.</b> Началось скачивание (или появилось окно «Сохранить как» — зависит от настроек браузера).',
+      vcfFilename: 'контакты.vcf',
+      importTitle: 'Как импортировать',
+      iosStep1: 'Перешлите файл <b>.vcf</b> себе на iPhone — через AirDrop, Telegram «Избранное» или загрузите в <b>Файлы / iCloud Drive</b>.',
+      iosStep2: 'Откройте файл на iPhone — появится экран предпросмотра контактов.',
+      iosStep3: 'Нажмите <b>«Добавить все контакты»</b> внизу экрана.',
+      iosStep4: 'Контакты сразу в приложении <b>Телефон → Контакты</b>.',
+      androidStep1: 'Перекиньте файл на телефон — через кабель, облако или Telegram себе.',
+      androidStep2: 'Откройте <b>Файлы</b> на телефоне, найдите .vcf и нажмите на него.',
+      androidStep3: 'Выберите приложение <b>«Контакты»</b> для открытия файла.',
+      androidStep4: 'Подтвердите импорт и выберите аккаунт для сохранения.',
+      backToCheck: 'К проверке', startOver: 'Начать заново',
+      footerText: 'работает полностью локально в браузере · ничего не отправляется на сервер',
+      footerLink: 'исходный код на GitHub',
+    },
+    en: {
+      pageTitle: 'txt2vcf — text to contacts',
+      kicker: 'LOCAL · NO SERVER · YOUR DATA NEVER LEAVES THE BROWSER',
+      title: 'Text <span>&rarr;</span> contacts <span>&rarr;</span> .vcf',
+      subtitle: 'Paste a list — one contact per line, name/phone/email in any order. The tool recognizes the fields, lets you review them, and builds a file ready to import into Contacts on iPhone and Android.',
+      step1: 'Paste', step2: 'Review', step3: 'Import',
+      tag1: '01 / input', tag2: '02 / review', tag3: '03 / import',
+      panel1Title: 'Paste your data',
+      panel1Hint: 'Each line is one contact. Field order doesn\'t matter: <b>name</b>, <b>phone</b> and <b>email</b> are detected automatically. Separate with a comma, semicolon, or just spaces.',
+      textareaPlaceholder: 'Ivan Petrov, +1 415 555 0132\nAnna Lee, 4155550199, anna@mail.com\n+1 415 555 0177 John Smith',
+      addCountryCode: 'add country code',
+      codeLabel: 'code:', lengthLabel: 'number length:',
+      parseBtn: 'Parse',
+      panel2Title: 'Review the result',
+      panel2Hint: 'Fields are editable right in the table — click and fix. Remove extra rows with the ×.',
+      recognized: 'Recognized:', contactsWord: 'contacts',
+      colName: 'Name', colPhone1: 'Phone 1', colPhone2: 'Phone 2', colEmail: 'Email',
+      removeRow: 'Remove row',
+      legendWarn: '⚠ flagged numbers have an unusual length — please double-check',
+      back: 'Back', buildBtn: 'Create .vcf file',
+      successText: '<b>File created.</b> The download has started (or a "Save As" dialog appeared, depending on your browser settings).',
+      vcfFilename: 'contacts.vcf',
+      importTitle: 'How to import',
+      iosStep1: 'Send the <b>.vcf</b> file to your iPhone — via AirDrop, Telegram "Saved Messages", or upload it to <b>Files / iCloud Drive</b>.',
+      iosStep2: 'Open the file on your iPhone — a contacts preview screen appears.',
+      iosStep3: 'Tap <b>"Add All Contacts"</b> at the bottom of the screen.',
+      iosStep4: 'The contacts are now in the <b>Phone → Contacts</b> app.',
+      androidStep1: 'Transfer the file to your phone — via cable, cloud storage, or Telegram.',
+      androidStep2: 'Open <b>Files</b> on your phone, find the .vcf file and tap it.',
+      androidStep3: 'Choose the <b>Contacts</b> app to open the file.',
+      androidStep4: 'Confirm the import and choose an account to save to.',
+      backToCheck: 'Back to review', startOver: 'Start over',
+      footerText: 'runs entirely locally in your browser · nothing is sent to any server',
+      footerLink: 'source code on GitHub',
+    },
+  };
+
+  let currentLang = 'ru';
+  function t(key){ return I18N[currentLang][key]; }
+
+  function applyLang(lang){
+    currentLang = I18N[lang] ? lang : 'ru';
+    try { localStorage.setItem('txt2vcf.lang', currentLang); } catch (e) { /* private mode / storage blocked */ }
+
+    document.documentElement.lang = currentLang;
+    document.title = t('pageTitle');
+    langSwitch.textContent = currentLang === 'ru' ? 'EN' : 'RU';
+
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    document.querySelectorAll('[data-i18n-tag]').forEach(el => { el.dataset.tag = t(el.dataset.i18nTag); });
+
+    if (contacts.length) renderTable();
+  }
+
   const rawInput = document.getElementById('rawInput');
+  const langSwitch = document.getElementById('langSwitch');
   const parseBtn = document.getElementById('parseBtn');
   const normalizeToggle = document.getElementById('normalizeToggle');
   const countryCodeInput = document.getElementById('countryCode');
@@ -513,9 +621,9 @@
     hasPhone2Any = contacts.some(c => c.phone2);
     let anyWarn = false;
 
-    let head = '<tr><th style="width:26px;"></th><th>ФИО</th><th>Телефон 1</th>';
-    if(hasPhone2Any) head += '<th>Телефон 2</th>';
-    if(hasEmailAny) head += '<th>Email</th>';
+    let head = `<tr><th style="width:26px;"></th><th>${t('colName')}</th><th>${t('colPhone1')}</th>`;
+    if(hasPhone2Any) head += `<th>${t('colPhone2')}</th>`;
+    if(hasEmailAny) head += `<th>${t('colEmail')}</th>`;
     head += '</tr>';
     previewHead.innerHTML = head;
 
@@ -524,7 +632,7 @@
       const warn2 = isUnusualLength(c.phone2);
       if(warn1 || warn2) anyWarn = true;
       let row = `<tr data-idx="${i}">
-        <td><button class="row-del" data-idx="${i}" title="Убрать строку">&times;</button></td>
+        <td><button class="row-del" data-idx="${i}" title="${t('removeRow')}">&times;</button></td>
         <td contenteditable="true" data-field="name">${escapeHtml(c.name)}</td>
         <td class="${warn1?'cell-warn':''}" contenteditable="true" data-field="phone1">${escapeHtml(c.phone1)}${warn1?'<span class="warn-badge">?</span>':''}</td>`;
       if(hasPhone2Any) row += `<td class="${warn2?'cell-warn':''}" contenteditable="true" data-field="phone2">${escapeHtml(c.phone2)}${warn2?'<span class="warn-badge">?</span>':''}</td>`;
@@ -596,7 +704,7 @@
     const vcf = buildVCard(list);
     const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const filename = 'контакты.vcf';
+    const filename = t('vcfFilename');
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
@@ -605,9 +713,18 @@
     document.body.removeChild(a);
     setTimeout(()=> URL.revokeObjectURL(url), 4000);
 
-    fileNameLine.textContent = `${filename} · ${list.length} контактов`;
+    fileNameLine.textContent = `${filename} · ${list.length} ${t('contactsWord')}`;
     goTo(3);
   });
+
+  langSwitch.addEventListener('click', ()=> applyLang(currentLang === 'ru' ? 'en' : 'ru'));
+
+  let initialLang = null;
+  try { initialLang = localStorage.getItem('txt2vcf.lang'); } catch (e) { /* private mode / storage blocked */ }
+  if (!initialLang) {
+    initialLang = /^(ru|uk|be)/i.test(navigator.language || '') ? 'ru' : 'en';
+  }
+  applyLang(initialLang);
 
 })();
 </script>

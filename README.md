@@ -18,6 +18,7 @@ Anna Lee, 4155550199, anna@mail.com
 ## Features
 
 - **Runs 100% locally** — open the HTML file, nothing is uploaded anywhere.
+- **English / Russian UI** — a language switcher in the top-right corner; auto-detects your browser language on first visit and remembers your choice.
 - **Any field order** — name, phone(s), email can appear in any order on a line.
 - **Flexible separators** — comma, semicolon, or just spaces all work.
 - **Up to 2 phone numbers per line** — e.g. `Ivanov Petr 901234567 902345678`.
