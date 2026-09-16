@@ -36,21 +36,38 @@ That's it — no installation, no dependencies, nothing to run.
 
 ## Quick start — advanced
 
-```bash
-git clone https://github.com/Navruzbek05/txt2vcf.git
-cd txt2vcf
+One command, clones the repo and opens the app — no server needed, Chrome/Edge/Firefox all run it fine straight off disk:
+
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/Navruzbek05/txt2vcf.git; start .\txt2vcf\index.html
 ```
 
-Open `index.html` directly, or serve it locally (needed if your browser blocks `file://` script loading):
+**macOS:**
 
 ```bash
-python3 -m http.server 8000
+git clone https://github.com/Navruzbek05/txt2vcf.git && open txt2vcf/index.html
+```
+
+**Linux:**
+
+```bash
+git clone https://github.com/Navruzbek05/txt2vcf.git && xdg-open txt2vcf/index.html
+```
+
+If your setup blocks scripts from loading over `file://`, serve the folder instead:
+
+```bash
+cd txt2vcf
+python -m http.server 8000   # Windows: use "python", not "python3" — it isn't on PATH by default
 # then open http://localhost:8000
 ```
 
 Run the test suite (Node.js ≥ 18, no dependencies):
 
 ```bash
+cd txt2vcf
 npm test
 ```
 
@@ -90,11 +107,24 @@ Issues and pull requests are welcome. Run `npm test` before submitting — CI ru
 
 **Для продвинутых:**
 
+Одна команда — клонирует репозиторий и сразу открывает приложение (сервер не нужен, Chrome/Edge/Firefox прекрасно работают с `file://`):
+
+```powershell
+# Windows (PowerShell)
+git clone https://github.com/Navruzbek05/txt2vcf.git; start .\txt2vcf\index.html
+```
+
 ```bash
-git clone https://github.com/Navruzbek05/txt2vcf.git
-cd txt2vcf
-python3 -m http.server 8000   # затем открыть http://localhost:8000
-npm test                       # прогнать тесты парсера
+# macOS
+git clone https://github.com/Navruzbek05/txt2vcf.git && open txt2vcf/index.html
+# Linux
+git clone https://github.com/Navruzbek05/txt2vcf.git && xdg-open txt2vcf/index.html
+```
+
+Тесты парсера (Node.js ≥ 18, без зависимостей):
+
+```bash
+cd txt2vcf && npm test
 ```
 
 Каждая строка — один контакт, поля (ФИО/телефон/email) в любом порядке, через запятую/точку с запятой или просто пробелом; поддерживаются 2 телефона на строку. Код страны для коротких номеров — настраивается в интерфейсе (по умолчанию выключен, ничего не добавляется без явной настройки). Результат можно отредактировать прямо в таблице перед сборкой `.vcf`.
