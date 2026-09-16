@@ -1,0 +1,17 @@
+{
+  "name": "txt2vcf",
+  "version": "1.0.0",
+  "description": "Convert plain-text contact lists to .vcf (vCard) — runs entirely in your browser, no server, no build step.",
+  "license": "MIT",
+  "homepage": "https://github.com/Navruzbek05/txt2vcf",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Navruzbek05/txt2vcf.git"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

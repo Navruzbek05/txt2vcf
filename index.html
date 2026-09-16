@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>txt2vcf — контакты из текста</title>
+<meta name="description" content="Вставь текстовый список контактов — получи .vcf для импорта в Контакты. Работает полностью в браузере, без сервера.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c0a;
+    --bg-panel: #101310;
+    --bg-panel-2: #14180f;
+    --line: #2a3324;
+    --line-soft: #1c221a;
+    --amber: #ffb020;
+    --amber-dim: #8a6218;
+    --amber-glow: rgba(255,176,32,0.18);
+    --green: #7ee787;
+    --text: #d8ddd2;
+    --text-dim: #7c8674;
+    --text-faint: #4d5647;
+    --danger: #ff5f5f;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html,body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+    min-height:100vh;
+  }
+
+  body{
+    background-image:
+      linear-gradient(var(--line-soft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+    background-size: 34px 34px;
+    background-position: -1px -1px;
+    position:relative;
+    padding: 48px 20px 80px;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0.0) 0px,
+      rgba(0,0,0,0.0) 2px,
+      rgba(0,0,0,0.12) 3px
+    );
+    mix-blend-mode: overlay;
+    z-index: 50;
+  }
+
+  body::after{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    background: radial-gradient(ellipse at 50% 0%, rgba(255,176,32,0.05), transparent 60%);
+    z-index: 1;
+  }
+
+  .wrap{ max-width: 860px; margin: 0 auto; position:relative; z-index: 2; }
+
+  /* ---------- HEADER ---------- */
+  header{ margin-bottom: 40px; }
+  .kicker{
+    display:flex; align-items:center; gap:10px;
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color: var(--text-dim); margin-bottom:14px;
+  }
+  .kicker .dot{
+    width:7px; height:7px; border-radius:50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  h1{
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    color: #f2f4ee;
+  }
+  h1 span{ color: var(--amber); }
+
+  .subtitle{
+    margin-top:10px;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    max-width: 56ch;
+    line-height:1.6;
+  }
+
+  /* ---------- STEP RAIL ---------- */
+  .rail{
+    display:flex; align-items:center; gap:0;
+    margin: 32px 0 28px;
+    user-select:none;
+  }
+  .rail-item{
+    display:flex; align-items:center; gap:9px;
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color: var(--text-faint);
+    transition: color .3s ease;
+  }
+  .rail-item.active{ color: var(--amber); }
+  .rail-item.done{ color: var(--green); }
+  .rail-num{
+    width:22px; height:22px; border-radius:4px;
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-size:10.5px; font-weight:700;
+    color: inherit;
+    background: var(--bg-panel);
+    transition: all .3s ease;
+  }
+  .rail-item.active .rail-num{ border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-glow); }
+  .rail-item.done .rail-num{ border-color: var(--green); }
+  .rail-sep{
+    flex:1; height:1px; background: var(--line); margin: 0 14px;
+    max-width: 60px;
+  }
+
+  /* ---------- PANEL ---------- */
+  .panel{
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 28px;
+    position: relative;
+    display:none;
+    animation: rise .4s ease both;
+  }
+  .panel.show{ display:block; }
+  @keyframes rise{
+    from{ opacity:0; transform: translateY(10px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  .panel::before{
+    content: attr(data-tag);
+    position:absolute; top:-9px; left:20px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-size:10px; letter-spacing:.15em; text-transform:uppercase;
+    color: var(--text-faint);
+  }
+
+  .panel h2{
+    font-size:16px; font-weight:700; color:#f2f4ee;
+    margin-bottom: 6px;
+  }
+  .panel .hint{
+    color: var(--text-dim); font-size:12.5px; line-height:1.6; margin-bottom:18px;
+  }
+  .panel .hint b{ color: var(--text); font-weight:600; }
+
+  textarea{
+    width:100%; min-height: 220px;
+    background: #070907;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: inherit; font-size: 13px; line-height:1.7;
+    padding: 16px;
+    resize: vertical;
+    outline: none;
+  }
+  textarea:focus{ border-color: var(--amber-dim); box-shadow: 0 0 0 3px rgba(255,176,32,0.08); }
+  textarea::placeholder{ color: var(--text-faint); }
+
+  .row-between{
+    display:flex; align-items:center; justify-content:space-between;
+    gap: 16px; flex-wrap:wrap;
+    margin-top: 18px;
+  }
+
+  .norm-options{
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  }
+
+  .toggle{
+    display:flex; align-items:center; gap:9px;
+    font-size:12px; color: var(--text-dim); cursor:pointer;
+  }
+  .toggle input{ display:none; }
+  .toggle-box{
+    width:32px; height:18px; border-radius:20px;
+    background:#1c221a; border:1px solid var(--line);
+    position:relative; transition: all .2s ease; flex-shrink:0;
+  }
+  .toggle-box::after{
+    content:""; position:absolute; top:2px; left:2px;
+    width:12px; height:12px; border-radius:50%;
+    background: var(--text-faint); transition: all .2s ease;
+  }
+  .toggle input:checked + .toggle-box{ background: rgba(255,176,32,0.15); border-color: var(--amber-dim); }
+  .toggle input:checked + .toggle-box::after{ transform: translateX(14px); background: var(--amber); }
+
+  .num-field{
+    display:flex; align-items:center; gap:7px;
+    font-size:12px; color: var(--text-dim);
+  }
+  .num-field input{
+    font-family:inherit; font-size:12.5px; color: var(--text);
+    background:#070907; border:1px solid var(--line); border-radius:3px;
+    padding:6px 8px; outline:none;
+  }
+  .num-field input:focus{ border-color: var(--amber-dim); }
+  .num-field input#countryCode{ width:64px; }
+  .num-field input#nationalLength{ width:44px; }
+
+  button{
+    font-family: inherit; cursor:pointer;
+    border:none; border-radius:3px;
+    font-size:12.5px; font-weight:700; letter-spacing:.03em;
+    padding: 13px 22px;
+    transition: all .15s ease;
+  }
+  .btn-primary{
+    background: var(--amber); color:#1a1204;
+  }
+  .btn-primary:hover{ background:#ffc250; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255,176,32,0.25); }
+  .btn-primary:active{ transform: translateY(0); }
+  .btn-primary:disabled{ background: var(--line); color: var(--text-faint); cursor:not-allowed; transform:none; box-shadow:none; }
+
+  .btn-ghost{
+    background: transparent; color: var(--text-dim);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover{ color: var(--text); border-color: var(--text-faint); }
+
+  .arrow{ display:inline-block; transition: transform .15s ease; }
+  .btn-primary:hover .arrow{ transform: translateX(3px); }
+
+  /* ---------- TABLE ---------- */
+  .table-scroll{ overflow-x:auto; border:1px solid var(--line); border-radius:3px; }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; min-width: 520px; }
+  thead th{
+    text-align:left; font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+    color: var(--text-faint); font-weight:600;
+    padding: 10px 14px; background: var(--bg-panel-2);
+    border-bottom: 1px solid var(--line);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding: 10px 14px; border-bottom: 1px solid var(--line-soft);
+    color: var(--text); vertical-align: middle;
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background: rgba(255,176,32,0.03); }
+  tbody tr.removed{ display:none; }
+
+  [contenteditable]{
+    outline:none; border-radius:2px; padding: 2px 4px; margin:-2px -4px;
+    min-width: 40px; display:inline-block;
+  }
+  [contenteditable]:focus{ background: rgba(255,176,32,0.1); box-shadow: 0 0 0 1px var(--amber-dim); }
+  [contenteditable]:empty::before{ content: "—"; color: var(--text-faint); }
+
+  .cell-warn{ box-shadow: inset 2px 0 0 var(--danger); }
+  .warn-badge{
+    font-size:9px; color: var(--danger); border:1px solid var(--danger);
+    border-radius:20px; padding:1px 6px; margin-left:6px; letter-spacing:.05em;
+    white-space:nowrap;
+  }
+
+  .row-del{
+    background:none; border:none; color: var(--text-faint);
+    font-size:15px; padding:2px 6px; line-height:1;
+  }
+  .row-del:hover{ color: var(--danger); }
+
+  .count-line{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    font-size:11.5px; color: var(--text-dim); margin-bottom:14px;
+  }
+  .count-line .n{ color: var(--amber); font-weight:700; }
+  .legend-warn{
+    font-size:11px; color: var(--danger); margin-top:10px;
+    display:none; align-items:center; gap:6px;
+  }
+  .legend-warn.show{ display:flex; }
+
+  /* ---------- RESULT / STAGE 3 ---------- */
+  .success{
+    display:flex; align-items:flex-start; gap:14px;
+    background: rgba(126,231,135,0.06);
+    border:1px solid rgba(126,231,135,0.25);
+    border-radius:3px; padding:16px 18px; margin-bottom:26px;
+  }
+  .success .icon{ color: var(--green); font-size:18px; line-height:1.4; }
+  .success b{ color: var(--green); }
+  .success .fname{ color: var(--text); font-size:12px; margin-top:4px; opacity:.85; }
+
+  .instructions{ display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 640px){ .instructions{ grid-template-columns: 1fr; } }
+
+  .os-card{
+    border:1px solid var(--line); border-radius:3px; padding:18px;
+    background: var(--bg-panel-2);
+  }
+  .os-card h3{
+    font-size:12.5px; letter-spacing:.08em; text-transform:uppercase;
+    color: var(--amber); margin-bottom:14px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .os-card ol{ list-style:none; counter-reset: step; }
+  .os-card li{
+    counter-increment: step;
+    font-size:12px; color: var(--text-dim); line-height:1.6;
+    padding-left: 26px; position:relative; margin-bottom:12px;
+  }
+  .os-card li::before{
+    content: counter(step);
+    position:absolute; left:0; top:0;
+    width:17px; height:17px; border-radius:3px;
+    background: var(--bg); border:1px solid var(--line);
+    color: var(--text-faint); font-size:9.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .os-card li:last-child{ margin-bottom:0; }
+  .os-card li b{ color: var(--text); font-weight:600; }
+
+  .foot-actions{ margin-top:26px; display:flex; gap:10px; flex-wrap:wrap; }
+
+  footer{
+    text-align:center; margin-top: 48px;
+    font-size:10.5px; color: var(--text-faint); letter-spacing:.05em;
+  }
+  footer a{ color: var(--text-dim); }
+
+  ::selection{ background: var(--amber-glow); color:#fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker"><span class="dot"></span> LOCAL &middot; NO SERVER &middot; ДАННЫЕ НЕ ПОКИДАЮТ БРАУЗЕР</div>
+    <h1>Текст <span>&rarr;</span> контакты <span>&rarr;</span> .vcf</h1>
+    <p class="subtitle">Вставь список — построчно ФИО, телефон, email в любом порядке. Инструмент сам распознает поля, даст проверить и соберёт файл для импорта в Контакты на iPhone и Android.</p>
+  </header>
+
+  <div class="rail" id="rail">
+    <div class="rail-item active" data-step="1"><span class="rail-num">01</span> Вставить</div>
+    <div class="rail-sep"></div>
+    <div class="rail-item" data-step="2"><span class="rail-num">02</span> Проверить</div>
+    <div class="rail-sep"></div>
+    <div class="rail-item" data-step="3"><span class="rail-num">03</span> Импорт</div>
+  </div>
+
+  <!-- STAGE 1 -->
+  <section class="panel show" id="panel1" data-tag="01 / ввод данных">
+    <h2>Вставьте данные</h2>
+    <p class="hint">Каждая строка — один контакт. Порядок полей не важен: <b>ФИО</b>, <b>телефон</b> и <b>email</b> распознаются автоматически. Разделяйте запятой, точкой с запятой или просто пробелом.</p>
+
+    <textarea id="rawInput" spellcheck="false" placeholder="Иванов Иван Иванович, +998901234567&#10;Петрова Анна, 950599666, anna@mail.com&#10;+998990622482 Сидоров Пётр"></textarea>
+
+    <div class="row-between">
+      <div class="norm-options">
+        <label class="toggle">
+          <input type="checkbox" id="normalizeToggle" checked>
+          <span class="toggle-box"></span>
+          добавлять код страны
+        </label>
+        <label class="num-field">
+          код: <input type="text" id="countryCode" placeholder="998" maxlength="4" inputmode="numeric">
+        </label>
+        <label class="num-field">
+          длина номера: <input type="number" id="nationalLength" value="9" min="4" max="14">
+        </label>
+      </div>
+      <button class="btn-primary" id="parseBtn">Распознать <span class="arrow">&rarr;</span></button>
+    </div>
+  </section>
+
+  <!-- STAGE 2 -->
+  <section class="panel" id="panel2" data-tag="02 / проверка">
+    <h2>Проверьте результат</h2>
+    <p class="hint">Поля редактируются прямо в таблице — кликните и правьте. Лишние строки можно убрать крестиком.</p>
+
+    <div class="count-line">
+      Распознано: <span class="n" id="countN">0</span> контактов
+    </div>
+
+    <div class="table-scroll">
+      <table id="previewTable">
+        <thead id="previewHead"></thead>
+        <tbody id="previewBody"></tbody>
+      </table>
+    </div>
+
+    <div class="legend-warn" id="legendWarn">⚠ отмеченные номера имеют нестандартную длину — проверьте вручную</div>
+
+    <div class="row-between">
+      <button class="btn-ghost" id="backBtn1">&larr; Назад</button>
+      <button class="btn-primary" id="buildBtn">Создать .vcf файл <span class="arrow">&rarr;</span></button>
+    </div>
+  </section>
+
+  <!-- STAGE 3 -->
+  <section class="panel" id="panel3" data-tag="03 / импорт">
+    <div class="success">
+      <div class="icon">&#9679;</div>
+      <div>
+        <div><b>Файл создан.</b> Началось скачивание (или появилось окно «Сохранить как» — зависит от настроек браузера).</div>
+        <div class="fname" id="fileNameLine">контакты.vcf</div>
+      </div>
+    </div>
+
+    <h2 style="margin-bottom:16px;">Как импортировать</h2>
+
+    <div class="instructions">
+      <div class="os-card">
+        <h3>&#63743; iOS / iPhone</h3>
+        <ol>
+          <li>Перешлите файл <b>.vcf</b> себе на iPhone — через AirDrop, Telegram «Избранное» или загрузите в <b>Файлы / iCloud Drive</b>.</li>
+          <li>Откройте файл на iPhone — появится экран предпросмотра контактов.</li>
+          <li>Нажмите <b>«Добавить все контакты»</b> внизу экрана.</li>
+          <li>Контакты сразу в приложении <b>Телефон → Контакты</b>.</li>
+        </ol>
+      </div>
+      <div class="os-card">
+        <h3>&#9737; Android</h3>
+        <ol>
+          <li>Перекиньте файл на телефон — через кабель, облако или Telegram себе.</li>
+          <li>Откройте <b>Файлы</b> на телефоне, найдите .vcf и нажмите на него.</li>
+          <li>Выберите приложение <b>«Контакты»</b> для открытия файла.</li>
+          <li>Подтвердите импорт и выберите аккаунт для сохранения.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="foot-actions">
+      <button class="btn-ghost" id="backBtn2">&larr; К проверке</button>
+      <button class="btn-primary" id="resetBtn">Начать заново</button>
+    </div>
+  </section>
+
+  <footer>работает полностью локально в браузере · ничего не отправляется на сервер · <a href="https://github.com/Navruzbek05/txt2vcf" target="_blank" rel="noopener">исходный код на GitHub</a></footer>
+</div>
+
+<script src="parser.js"></script>
+<script>
+(function(){
+  const { parseLine, buildVCard, isUnusualLength, escapeHtml } = window.txt2vcf;
+
+  const rawInput = document.getElementById('rawInput');
+  const parseBtn = document.getElementById('parseBtn');
+  const normalizeToggle = document.getElementById('normalizeToggle');
+  const countryCodeInput = document.getElementById('countryCode');
+  const nationalLengthInput = document.getElementById('nationalLength');
+
+  const panel1 = document.getElementById('panel1');
+  const panel2 = document.getElementById('panel2');
+  const panel3 = document.getElementById('panel3');
+  const railItems = document.querySelectorAll('.rail-item');
+
+  const previewHead = document.getElementById('previewHead');
+  const previewBody = document.getElementById('previewBody');
+  const countN = document.getElementById('countN');
+  const legendWarn = document.getElementById('legendWarn');
+
+  const backBtn1 = document.getElementById('backBtn1');
+  const buildBtn = document.getElementById('buildBtn');
+  const backBtn2 = document.getElementById('backBtn2');
+  const resetBtn = document.getElementById('resetBtn');
+  const fileNameLine = document.getElementById('fileNameLine');
+
+  let contacts = [];
+  let hasEmailAny = false;
+  let hasPhone2Any = false;
+
+  // Remember the country-code settings locally between visits (per-browser convenience only).
+  try {
+    const saved = JSON.parse(localStorage.getItem('txt2vcf.normalize') || 'null');
+    if (saved) {
+      countryCodeInput.value = saved.countryCode || '';
+      nationalLengthInput.value = saved.nationalLength || 9;
+      normalizeToggle.checked = saved.enabled !== false;
+    }
+  } catch (e) { /* private mode / storage blocked — fall back to defaults */ }
+
+  function currentNormalizeOpts(){
+    return {
+      enabled: normalizeToggle.checked,
+      countryCode: countryCodeInput.value.trim(),
+      nationalLength: nationalLengthInput.value,
+    };
+  }
+
+  function goTo(step){
+    [panel1, panel2, panel3].forEach((p,i)=> p.classList.toggle('show', i === step-1));
+    railItems.forEach(item=>{
+      const s = parseInt(item.dataset.step, 10);
+      item.classList.toggle('active', s === step);
+      item.classList.toggle('done', s < step);
+    });
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function renderTable(){
+    hasEmailAny = contacts.some(c => c.email);
+    hasPhone2Any = contacts.some(c => c.phone2);
+    let anyWarn = false;
+
+    let head = '<tr><th style="width:26px;"></th><th>ФИО</th><th>Телефон 1</th>';
+    if(hasPhone2Any) head += '<th>Телефон 2</th>';
+    if(hasEmailAny) head += '<th>Email</th>';
+    head += '</tr>';
+    previewHead.innerHTML = head;
+
+    previewBody.innerHTML = contacts.map((c, i)=>{
+      const warn1 = isUnusualLength(c.phone1);
+      const warn2 = isUnusualLength(c.phone2);
+      if(warn1 || warn2) anyWarn = true;
+      let row = `<tr data-idx="${i}">
+        <td><button class="row-del" data-idx="${i}" title="Убрать строку">&times;</button></td>
+        <td contenteditable="true" data-field="name">${escapeHtml(c.name)}</td>
+        <td class="${warn1?'cell-warn':''}" contenteditable="true" data-field="phone1">${escapeHtml(c.phone1)}${warn1?'<span class="warn-badge">?</span>':''}</td>`;
+      if(hasPhone2Any) row += `<td class="${warn2?'cell-warn':''}" contenteditable="true" data-field="phone2">${escapeHtml(c.phone2)}${warn2?'<span class="warn-badge">?</span>':''}</td>`;
+      if(hasEmailAny) row += `<td contenteditable="true" data-field="email">${escapeHtml(c.email)}</td>`;
+      row += `</tr>`;
+      return row;
+    }).join('');
+
+    countN.textContent = contacts.length;
+    legendWarn.classList.toggle('show', anyWarn);
+
+    previewBody.querySelectorAll('.row-del').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        btn.closest('tr').classList.add('removed');
+      });
+    });
+  }
+
+  parseBtn.addEventListener('click', ()=>{
+    const opts = currentNormalizeOpts();
+    try {
+      localStorage.setItem('txt2vcf.normalize', JSON.stringify(opts));
+    } catch (e) { /* private mode / storage blocked — nothing to persist */ }
+
+    const lines = rawInput.value.split(/\n/);
+    contacts = lines.map(l => parseLine(l, opts)).filter(Boolean);
+    if(contacts.length === 0){
+      rawInput.style.borderColor = 'var(--danger)';
+      setTimeout(()=> rawInput.style.borderColor = '', 900);
+      return;
+    }
+    renderTable();
+    goTo(2);
+  });
+
+  backBtn1.addEventListener('click', ()=> goTo(1));
+  backBtn2.addEventListener('click', ()=> goTo(2));
+
+  resetBtn.addEventListener('click', ()=>{
+    rawInput.value = '';
+    contacts = [];
+    goTo(1);
+  });
+
+  function collectFromTable(){
+    const rows = previewBody.querySelectorAll('tr:not(.removed)');
+    const result = [];
+    rows.forEach(tr=>{
+      const nameEl = tr.querySelector('[data-field="name"]');
+      const p1El = tr.querySelector('[data-field="phone1"]');
+      const p2El = tr.querySelector('[data-field="phone2"]');
+      const emailEl = tr.querySelector('[data-field="email"]');
+      result.push({
+        name: nameEl ? nameEl.textContent.replace(/\?$/,'').trim() : '',
+        phone1: p1El ? p1El.textContent.replace(/\?$/,'').trim() : '',
+        phone2: p2El ? p2El.textContent.replace(/\?$/,'').trim() : '',
+        email: emailEl ? emailEl.textContent.trim() : ''
+      });
+    });
+    return result;
+  }
+
+  buildBtn.addEventListener('click', ()=>{
+    const list = collectFromTable();
+    if(list.length === 0){
+      goTo(2);
+      return;
+    }
+    const vcf = buildVCard(list);
+    const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const filename = 'контакты.vcf';
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+
+    fileNameLine.textContent = `${filename} · ${list.length} контактов`;
+    goTo(3);
+  });
+
+})();
+</script>
+</body>
+</html>
